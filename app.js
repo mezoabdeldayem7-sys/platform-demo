@@ -109,7 +109,7 @@
   function fmtDate(iso) {
     var d = new Date(iso);
     try {
-      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' }).format(d);
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
     } catch (e) { return d.toLocaleDateString(); }
   }
   function fmtDateTime(iso) {
