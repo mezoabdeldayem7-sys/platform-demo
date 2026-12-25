@@ -110,7 +110,7 @@
     recent.innerHTML = rows.slice(0, 5).map(function(x){
       return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)">' +
         '<div><b style="font-size:14px">' + x.st.name + '</b><div class="muted">' + x.a.title + '</div></div>' +
-        '<span class="chip brand">' + x.r.score + '/' + x.r.total + '</span></div>';
+        '<span class="chip brand">' + x.r.score + ' من ' + x.r.total + '</span></div>';
     }).join('');
   }
 
@@ -121,7 +121,7 @@
       return '<div class="item" style="cursor:default">' +
         '<div class="row between"><div class="t">' + a.title + '</div>' +
         '<button class="btn danger sm" data-del="' + a.id + '">حذف</button></div>' +
-        '<div class="meta"><span>' + a.subject + '</span><span>·</span><span>' + a.questions.length + ' أسئلة</span>' +
+        '<div class="meta"><span>' + a.subject + '</span><span>·</span><span>' + P.qCount(a.questions.length) + '</span>' +
         '<span>·</span><span>' + P.fmtDate(a.due) + '</span></div></div>';
     }).join('');
     box.querySelectorAll('[data-del]').forEach(function(b){

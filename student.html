@@ -92,7 +92,7 @@
           '<span>' + a.subject + '</span>' +
           '<span>·</span>' +
           '<span>' + (st === 'late' ? 'كان لازم تسلّمه ' : 'آخر ميعاد ') + P.fmtDate(a.due) + '</span>' +
-          (r ? '<span class="chip brand">' + r.score + '/' + r.total + ' · ' + P.pct(r) + '%</span>' : '') +
+          (r ? '<span class="chip brand">' + r.score + ' من ' + r.total + ' · ' + P.pct(r) + '%</span>' : '') +
         '</div>' +
       '</a>');
     list.appendChild(node);

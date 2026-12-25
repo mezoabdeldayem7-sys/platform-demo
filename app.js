@@ -109,13 +109,13 @@
   function fmtDate(iso) {
     var d = new Date(iso);
     try {
-      return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long' }).format(d);
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' }).format(d);
     } catch (e) { return d.toLocaleDateString(); }
   }
   function fmtDateTime(iso) {
     var d = new Date(iso);
     try {
-      return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(d);
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(d);
     } catch (e) { return d.toLocaleString(); }
   }
   function pct(r) { return r && r.total ? Math.round((r.score / r.total) * 100) : 0; }
@@ -132,6 +132,12 @@
     return 'محتاج مراجعة';
   }
 
+  function qCount(n) {
+    if (n === 1) return 'سؤال واحد';
+    if (n === 2) return 'سؤالين';
+    return n + ' أسئلة';
+  }
+
   function el(html) {
     var t = document.createElement('template');
     t.innerHTML = html.trim();
@@ -143,6 +149,6 @@
     session: session, setSession: setSession, me: me, login: login, logout: logout,
     studentById: studentById, assignmentById: assignmentById, resultFor: resultFor,
     statusOf: statusOf, statusLabel: statusLabel, fmtDate: fmtDate, fmtDateTime: fmtDateTime,
-    pct: pct, subLabel: subLabel, gradeWord: gradeWord, el: el
+    pct: pct, subLabel: subLabel, gradeWord: gradeWord, el: el, qCount: qCount
   };
 })(window);

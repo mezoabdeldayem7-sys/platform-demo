@@ -107,7 +107,7 @@
       if (ans !== a.questions[i].correct) wrong.push({ i: i, q: a.questions[i], ans: ans });
     });
     var html = '<div class="card center">' +
-      '<div class="big-score">' + r.score + ' / ' + r.total + '</div>' +
+      '<div class="big-score">' + r.score + ' من ' + r.total + '</div>' +
       '<h2 style="margin:6px 0 2px">' + p + '% — ' + P.gradeWord(p) + '</h2>' +
       '<p class="muted">خلصت الواجب في ' + P.fmtDateTime(r.at) + '</p>' +
       '<div style="height:10px"></div>' +
