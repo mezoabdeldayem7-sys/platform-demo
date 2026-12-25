@@ -79,7 +79,7 @@
     if (!found) {
       found = {
         id: 's' + (Date.now() % 100000), name: name, phone: '', track: 'علمي',
-        plan: 'تجريبي', sub: 'trial', until: ''
+        plan: 'مجاني', sub: 'trial', until: ''
       };
       s.students.push(found);
       save(s);
