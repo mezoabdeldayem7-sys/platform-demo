@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الاشتراك — المنصة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar"><div class="inner">
+  <a class="brand" href="student.html"><span class="brand-mark">م</span><span>المنصة</span></a>
+  <span class="spacer"></span>
+  <a class="top-link" href="student.html">رجوع</a>
+</div></header>
+
+<main class="wrap">
+  <div style="height:14px"></div>
+  <h1 style="font-size:22px;margin:0 0 4px">الاشتراك</h1>
+  <p class="muted" style="margin:0 0 14px" id="currentSub"></p>
+
+  <div class="banner">تجربة دفع تعليمية: مفيش بوابة دفع حقيقية ومفيش أي فلوس بتتخصم.</div>
+
+  <div id="plans"></div>
+
+  <div class="card hidden" id="payCard">
+    <h2>بيانات الدفع</h2>
+    <div class="field"><label for="pName">الاسم على الكارت</label><input class="input" id="pName" placeholder="مثال: أحمد محمود"></div>
+    <div class="field"><label for="pNum">رقم الكارت</label><input class="input" id="pNum" inputmode="numeric" placeholder="4242 4242 4242 4242" maxlength="19"></div>
+    <div class="row" style="gap:10px">
+      <div class="field" style="flex:1"><label for="pExp">تاريخ الانتهاء</label><input class="input" id="pExp" placeholder="MM/YY" maxlength="5"></div>
+      <div class="field" style="flex:1"><label for="pCvv">CVV</label><input class="input" id="pCvv" inputmode="numeric" placeholder="123" maxlength="4"></div>
+    </div>
+    <button class="btn" id="payBtn">ادفع</button>
+    <p class="muted center" style="margin:10px 0 0" id="payMsg">أي بيانات تجريبية هتعدي.</p>
+  </div>
+
+  <div id="success" class="hidden"></div>
+
+  <nav class="nav-bottom">
+    <a href="student.html">الرئيسية</a>
+    <a href="subscribe.html" class="on">الاشتراك</a>
+    <a href="admin.html">الأدمن</a>
+  </nav>
+  <p class="footer">نسخة تجريبية — البيانات على جهازك فقط.</p>
+</main>
+
+<script src="app.js"></script>
+<script>
+(function(){
+  var state = P.load();
+  var me = P.me(state);
+  if (!me) { location.replace('login.html'); return; }
+
+  var sb = P.subLabel(me.sub);
+  document.getElementById('currentSub').innerHTML = 'اشتراكك الحالي: <b>' + (me.plan || 'مجاني') + '</b> <span class="chip ' + sb.cls + '">' + sb.text + '</span>';
+
+  var plans = [
+    { id: 'm', name: 'شهري', price: 100, days: 30, note: 'الواجبات وبنك الأسئلة لمدة شهر' },
+    { id: 't', name: 'ترم كامل', price: 250, days: 120, note: 'أوفر — طول الترم' },
+    { id: 'y', name: 'سنوي', price: 400, days: 365, note: 'أوفر باقة — سنة كاملة' }
+  ];
+  var chosen = plans[0];
+
+  function renderPlans(){
+    document.getElementById('plans').innerHTML = plans.map(function(p){
+      return '<div class="plan' + (p.id === chosen.id ? ' on' : '') + '" data-plan="' + p.id + '">' +
+        '<div class="row between"><b>' + p.name + '</b><span class="price">' + p.price + ' <small>ج.م</small></span></div>' +
+        '<div class="muted">' + p.note + '</div></div>';
+    }).join('');
+    document.querySelectorAll('[data-plan]').forEach(function(n){
+      n.addEventListener('click', function(){
+        chosen = plans.filter(function(p){ return p.id === n.dataset.plan; })[0];
+        renderPlans();
+      });
+    });
+  }
+  renderPlans();
+
+  document.getElementById('payBtn').addEventListener('click', function(){
+    var name = document.getElementById('pName').value.trim();
+    var num = document.getElementById('pNum').value.replace(/\s/g, '');
+    if (!name || num.length < 12) {
+      document.getElementById('payMsg').textContent = 'كمّل اسم الكارت ورقم كارت تجريبي (١٢ رقم على الأقل).';
+      return;
+    }
+    me.plan = chosen.name;
+    me.sub = 'active';
+    me.until = new Date(Date.now() + chosen.days * 86400000).toISOString().slice(0, 10);
+    P.save(state);
+    document.getElementById('payCard').classList.add('hidden');
+    document.getElementById('plans').classList.add('hidden');
+    var box = document.getElementById('success');
+    box.innerHTML = '<div class="card center">' +
+      '<div style="font-size:40px">✅</div>' +
+      '<h2 style="margin:4px 0">تم الدفع (تجريبي)</h2>' +
+      '<p class="muted">اشتراكك اتحدّث: <b>' + me.plan + '</b> لحد ' + P.fmtDate(me.until) + '.</p>' +
+      '<div style="height:10px"></div>' +
+      '<a class="btn" href="student.html">رجوع للوحة</a></div>';
+    box.classList.remove('hidden');
+  });
+})();
+</script>
+</body>
+</html>

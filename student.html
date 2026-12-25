@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة الطالب — المنصة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar"><div class="inner">
+  <a class="brand" href="student.html"><span class="brand-mark">م</span><span>المنصة</span></a>
+  <span class="spacer"></span>
+  <a class="top-link" href="#" id="logout">خروج</a>
+</div></header>
+
+<main class="wrap">
+  <div style="height:14px"></div>
+  <h1 id="greeting" style="font-size:22px;margin:0 0 4px">أهلاً</h1>
+  <p class="muted" id="subline" style="margin:0 0 14px"></p>
+
+  <div class="card" id="subCard"></div>
+
+  <div class="stats" id="stats"></div>
+
+  <h2 style="margin-top:18px">واجباتك</h2>
+  <div id="list"></div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="row between">
+      <div><b style="font-size:14px">لوحة الأدمن</b><div class="muted">إضافة واجب ومتابعة الطلبة</div></div>
+      <a class="btn soft sm" href="admin.html">افتح</a>
+    </div>
+  </div>
+
+  <nav class="nav-bottom">
+    <a href="student.html" class="on">الرئيسية</a>
+    <a href="subscribe.html">الاشتراك</a>
+    <a href="admin.html">الأدمن</a>
+  </nav>
+  <p class="footer">نسخة تجريبية — البيانات على جهازك فقط.</p>
+</main>
+
+<script src="app.js"></script>
+<script>
+(function(){
+  var state = P.load();
+  var me = P.me(state);
+  if (!me) { location.replace('login.html'); return; }
+
+  document.getElementById('greeting').textContent = 'أهلاً، ' + me.name;
+  document.getElementById('subline').textContent = (me.track || 'علمي') + ' · ' + (me.phone || 'بدون رقم');
+
+  var sb = P.subLabel(me.sub);
+  var subCard = document.getElementById('subCard');
+  subCard.innerHTML =
+    '<div class="row between">' +
+      '<div><h3 style="margin:0">اشتراكك</h3><div class="muted">' + (me.plan || 'مجاني') +
+      (me.until ? ' · لحد ' + P.fmtDate(me.until) : '') + '</div></div>' +
+      '<span class="chip ' + sb.cls + '">' + sb.text + '</span>' +
+    '</div>' +
+    '<div style="height:12px"></div>' +
+    '<a class="btn ghost sm" href="subscribe.html" style="width:100%">' +
+      (me.sub === 'active' ? 'تجديد الاشتراك' : 'اشترك دلوقتي') + '</a>';
+
+  var done = 0, open = 0, sum = 0, count = 0;
+  state.assignments.forEach(function(a){
+    var r = P.resultFor(state, me.id, a.id);
+    if (r) { done++; sum += P.pct(r); count++; }
+    else if (P.statusOf(state, me.id, a) === 'open') open++;
+  });
+  var avg = count ? Math.round(sum / count) + '%' : '—';
+  document.getElementById('stats').innerHTML =
+    '<div class="stat"><b>' + open + '</b><span>متاح</span></div>' +
+    '<div class="stat"><b>' + done + '</b><span>تم</span></div>' +
+    '<div class="stat"><b>' + avg + '</b><span>متوسط درجاتك</span></div>';
+
+  var list = document.getElementById('list');
+  var items = state.assignments.slice().sort(function(a, b){ return new Date(a.due) - new Date(b.due); });
+  if (!items.length) {
+    list.innerHTML = '<div class="card center muted">مفيش واجبات لسه. الأدمن يقدر يضيف من لوحته.</div>';
+  }
+  items.forEach(function(a){
+    var st = P.statusOf(state, me.id, a);
+    var lb = P.statusLabel(st);
+    var r = P.resultFor(state, me.id, a.id);
+    var node = P.el(
+      '<a class="item" href="assignment.html?id=' + a.id + '">' +
+        '<div class="t">' + a.title + '</div>' +
+        '<div class="meta">' +
+          '<span class="chip ' + lb.cls + '">' + lb.text + '</span>' +
+          '<span>' + a.subject + '</span>' +
+          '<span>·</span>' +
+          '<span>' + (st === 'late' ? 'كان لازم تسلّمه ' : 'آخر ميعاد ') + P.fmtDate(a.due) + '</span>' +
+          (r ? '<span class="chip brand">' + r.score + '/' + r.total + ' · ' + P.pct(r) + '%</span>' : '') +
+        '</div>' +
+      '</a>');
+    list.appendChild(node);
+  });
+
+  document.getElementById('logout').addEventListener('click', function(e){
+    e.preventDefault(); P.logout(); location.href = 'index.html';
+  });
+})();
+</script>
+</body>
+</html>

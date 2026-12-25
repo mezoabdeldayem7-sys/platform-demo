@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة الأدمن — المنصة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar"><div class="inner">
+  <a class="brand" href="index.html"><span class="brand-mark">م</span><span>المنصة</span></a>
+  <span class="spacer"></span>
+  <a class="top-link" href="student.html">لوحة الطالب</a>
+</div></header>
+
+<main class="wrap">
+  <div style="height:14px"></div>
+  <h1 style="font-size:22px;margin:0 0 4px">لوحة الأدمن</h1>
+  <p class="muted" style="margin:0 0 14px">إدارة الواجبات والطلبة والاشتراكات.</p>
+
+  <div class="banner">نسخة تجريبية: اللوحة مفتوحة من غير تسجيل دخول، والبيانات محفوظة على جهازك فقط.</div>
+
+  <div class="tabs">
+    <div class="tab on" data-tab="overview">نظرة عامة</div>
+    <div class="tab" data-tab="assignments">الواجبات</div>
+    <div class="tab" data-tab="students">الطلبة</div>
+  </div>
+
+  <section id="tab-overview">
+    <div class="stats" id="overviewStats"></div>
+    <div class="card"><h2>آخر النتائج</h2><div id="recent"></div></div>
+  </section>
+
+  <section id="tab-assignments" class="hidden">
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">الواجبات</h2>
+        <button class="btn sm" id="showAdd">+ واجب جديد</button>
+      </div>
+      <div id="assignList"></div>
+    </div>
+
+    <div class="card hidden" id="addCard">
+      <h2>واجب جديد</h2>
+      <div class="field"><label for="aTitle">عنوان الواجب</label><input class="input" id="aTitle" placeholder="مثال: واجب ٤ — الدوائر الكهربية"></div>
+      <div class="field"><label for="aSubject">المادة</label><input class="input" id="aSubject" value="فيزياء"></div>
+      <div class="field"><label for="aDue">آخر ميعاد للتسليم</label><input class="input" id="aDue" type="datetime-local"></div>
+      <h3 style="margin-top:16px">الأسئلة</h3>
+      <div id="qList"></div>
+      <button class="btn soft" id="addQ" style="margin-bottom:12px">+ أضف سؤال</button>
+      <button class="btn" id="saveA">حفظ الواجب</button>
+      <p class="muted center" style="margin:10px 0 0" id="saveMsg"></p>
+    </div>
+  </section>
+
+  <section id="tab-students" class="hidden">
+    <div class="card">
+      <h2>الطلبة</h2>
+      <div style="overflow-x:auto"><table id="studentsTable"><thead><tr><th>الاسم</th><th>الخطة</th><th>الاشتراك</th><th></th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <nav class="nav-bottom">
+    <a href="student.html">الرئيسية</a>
+    <a href="subscribe.html">الاشتراك</a>
+    <a href="admin.html" class="on">الأدمن</a>
+  </nav>
+  <p class="footer">نسخة تجريبية — البيانات على جهازك فقط.</p>
+</main>
+
+<script src="app.js"></script>
+<script>
+(function(){
+  var state = P.load();
+
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click', function(){
+      document.querySelectorAll('.tab').forEach(function(x){ x.classList.remove('on'); });
+      t.classList.add('on');
+      ['overview','assignments','students'].forEach(function(k){
+        document.getElementById('tab-' + k).classList.toggle('hidden', k !== t.dataset.tab);
+      });
+    });
+  });
+
+  function renderOverview(){
+    var activeSubs = state.students.filter(function(s){ return s.sub === 'active'; }).length;
+    var attempts = Object.keys(state.results).length;
+    var sum = 0, n = 0;
+    Object.keys(state.results).forEach(function(k){ sum += P.pct(state.results[k]); n++; });
+    document.getElementById('overviewStats').innerHTML =
+      '<div class="stat"><b>' + state.students.length + '</b><span>طالب</span></div>' +
+      '<div class="stat"><b>' + state.assignments.length + '</b><span>واجب</span></div>' +
+      '<div class="stat"><b>' + activeSubs + '</b><span>اشتراك نشط</span></div>' +
+      '<div class="stat"><b>' + attempts + '</b><span>محاولة</span></div>' +
+      '<div class="stat"><b>' + (n ? Math.round(sum / n) + '%' : '—') + '</b><span>متوسط الدرجات</span></div>' +
+      '<div class="stat"><b>' + state.students.filter(function(s){ return s.sub !== 'active'; }).length + '</b><span>مش مفعّل</span></div>';
+
+    var rows = [];
+    Object.keys(state.results).forEach(function(k){
+      var parts = k.split(':');
+      var st = P.studentById(state, parts[0]);
+      var a = P.assignmentById(state, parts[1]);
+      if (st && a) rows.push({ st: st, a: a, r: state.results[k] });
+    });
+    rows.sort(function(x, y){ return new Date(y.r.at) - new Date(x.r.at); });
+    var recent = document.getElementById('recent');
+    if (!rows.length) { recent.innerHTML = '<p class="muted">مفيش محاولات لسه.</p>'; return; }
+    recent.innerHTML = rows.slice(0, 5).map(function(x){
+      return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)">' +
+        '<div><b style="font-size:14px">' + x.st.name + '</b><div class="muted">' + x.a.title + '</div></div>' +
+        '<span class="chip brand">' + x.r.score + '/' + x.r.total + '</span></div>';
+    }).join('');
+  }
+
+  function renderAssignments(){
+    var box = document.getElementById('assignList');
+    if (!state.assignments.length) { box.innerHTML = '<p class="muted">مفيش واجبات.</p>'; return; }
+    box.innerHTML = state.assignments.map(function(a){
+      return '<div class="item" style="cursor:default">' +
+        '<div class="row between"><div class="t">' + a.title + '</div>' +
+        '<button class="btn danger sm" data-del="' + a.id + '">حذف</button></div>' +
+        '<div class="meta"><span>' + a.subject + '</span><span>·</span><span>' + a.questions.length + ' أسئلة</span>' +
+        '<span>·</span><span>' + P.fmtDate(a.due) + '</span></div></div>';
+    }).join('');
+    box.querySelectorAll('[data-del]').forEach(function(b){
+      b.addEventListener('click', function(){
+        state.assignments = state.assignments.filter(function(a){ return a.id !== b.dataset.del; });
+        P.save(state); renderAssignments(); renderOverview();
+      });
+    });
+  }
+
+  function renderStudents(){
+    var tb = document.querySelector('#studentsTable tbody');
+    tb.innerHTML = state.students.map(function(s){
+      var sb = P.subLabel(s.sub);
+      return '<tr><td><b>' + s.name + '</b><div class="muted" style="font-size:11.5px">' + (s.phone || '—') + '</div></td>' +
+        '<td style="font-size:13px">' + (s.plan || 'مجاني') + '</td>' +
+        '<td><span class="chip ' + sb.cls + '">' + sb.text + '</span></td>' +
+        '<td><button class="btn sm ' + (s.sub === 'active' ? 'soft' : '') + '" data-sub="' + s.id + '">' +
+        (s.sub === 'active' ? 'إيقاف' : 'تفعيل') + '</button></td></tr>';
+    }).join('');
+    tb.querySelectorAll('[data-sub]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var s = P.studentById(state, b.dataset.sub);
+        if (!s) return;
+        if (s.sub === 'active') { s.sub = 'expired'; }
+        else { s.sub = 'active'; s.plan = s.plan === 'مجاني' ? 'الباقة الكاملة' : s.plan; if (!s.until) s.until = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10); }
+        P.save(state); renderStudents(); renderOverview();
+      });
+    });
+  }
+
+  var qIndex = 0;
+  function addQuestionBlock(){
+    qIndex++;
+    var id = qIndex;
+    var node = P.el('<div class="q" data-q="' + id + '">' +
+      '<div class="row between" style="margin-bottom:8px"><b style="font-size:13px">سؤال ' + id + '</b>' +
+      '<button class="btn danger sm" data-rm="1">حذف</button></div>' +
+      '<div class="field"><label>نص السؤال</label><input class="input" data-f="q" placeholder="اكتب السؤال"></div>' +
+      '<div class="field"><label>الاختيارات (علّم على الصح)</label>' +
+      '<div class="row" style="margin-bottom:6px"><input type="radio" name="c' + id + '" value="0" data-f="c"> <input class="input" data-f="o0" placeholder="الاختيار الأول"></div>' +
+      '<div class="row" style="margin-bottom:6px"><input type="radio" name="c' + id + '" value="1" data-f="c"> <input class="input" data-f="o1" placeholder="الاختيار الثاني"></div>' +
+      '<div class="row" style="margin-bottom:6px"><input type="radio" name="c' + id + '" value="2" data-f="c"> <input class="input" data-f="o2" placeholder="الاختيار الثالث"></div>' +
+      '<div class="row"><input type="radio" name="c' + id + '" value="3" data-f="c"> <input class="input" data-f="o3" placeholder="الاختيار الرابع"></div>' +
+      '</div>' +
+      '<div class="field"><label>شرح الإجابة (اختياري)</label><input class="input" data-f="why" placeholder="ليه دي الإجابة الصح"></div>' +
+      '</div>');
+    node.querySelector('[data-rm]').addEventListener('click', function(){
+      node.remove(); renumber();
+    });
+    document.getElementById('qList').appendChild(node);
+  }
+  function renumber(){
+    var blocks = document.querySelectorAll('#qList .q');
+    qIndex = 0;
+    blocks.forEach(function(b, i){
+      qIndex = i + 1;
+      b.querySelector('b').textContent = 'سؤال ' + (i + 1);
+    });
+  }
+
+  document.getElementById('showAdd').addEventListener('click', function(){
+    document.getElementById('addCard').classList.remove('hidden');
+    if (!document.querySelectorAll('#qList .q').length) addQuestionBlock();
+    document.getElementById('aTitle').focus();
+  });
+  document.getElementById('addQ').addEventListener('click', addQuestionBlock);
+
+  document.getElementById('saveA').addEventListener('click', function(){
+    var msg = document.getElementById('saveMsg');
+    var title = document.getElementById('aTitle').value.trim();
+    var subject = document.getElementById('aSubject').value.trim() || 'عام';
+    var dueVal = document.getElementById('aDue').value;
+    var questions = [];
+    var ok = true;
+    document.querySelectorAll('#qList .q').forEach(function(b){
+      var q = b.querySelector('[data-f="q"]').value.trim();
+      var choices = [0,1,2,3].map(function(i){ return b.querySelector('[data-f="o' + i + '"]').value.trim(); });
+      var sel = b.querySelector('[data-f="c"]:checked');
+      var why = b.querySelector('[data-f="why"]').value.trim();
+      if (!q) { ok = false; return; }
+      if (choices.some(function(c){ return !c; })) { ok = false; return; }
+      if (!sel) { ok = false; return; }
+      questions.push({ q: q, choices: choices, correct: parseInt(sel.value, 10), why: why });
+    });
+    if (!title) { msg.textContent = 'اكتب عنوان الواجب.'; return; }
+    if (!questions.length) { msg.textContent = 'ضيف سؤال كامل: نص + ٤ اختيارات + علّم على الإجابة الصح.'; return; }
+    if (!ok) { msg.textContent = 'فيه سؤال ناقص. كمّل نص السؤال والاختيارات وعلّم على الإجابة الصح.'; return; }
+    var due = dueVal ? new Date(dueVal).toISOString() : new Date(Date.now() + 7 * 86400000).toISOString();
+    var id = 'a' + Date.now();
+    state.assignments.unshift({ id: id, title: title, subject: subject, due: due, questions: questions });
+    P.save(state);
+    document.getElementById('qList').innerHTML = '';
+    qIndex = 0;
+    document.getElementById('aTitle').value = '';
+    document.getElementById('aDue').value = '';
+    document.getElementById('addCard').classList.add('hidden');
+    msg.textContent = '';
+    renderAssignments(); renderOverview();
+    document.getElementById('assignList').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  renderOverview(); renderAssignments(); renderStudents();
+})();
+</script>
+</body>
+</html>

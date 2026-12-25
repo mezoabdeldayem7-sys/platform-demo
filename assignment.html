@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الواجب — المنصة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar"><div class="inner">
+  <a class="brand" href="student.html"><span class="brand-mark">م</span><span>المنصة</span></a>
+  <span class="spacer"></span>
+  <a class="top-link" href="student.html">رجوع</a>
+</div></header>
+
+<main class="wrap">
+  <div style="height:12px"></div>
+  <h1 id="title" style="font-size:21px;margin:0 0 6px"></h1>
+  <div class="meta muted" id="meta" style="font-size:13px;margin-bottom:14px"></div>
+
+  <div id="progressWrap" class="card" style="padding:14px;margin-bottom:14px">
+    <div class="row between" style="margin-bottom:8px;font-size:13px">
+      <span class="muted">التقدّم</span><b id="progressText">٠ من ٠</b>
+    </div>
+    <div class="progress"><i id="progressBar"></i></div>
+  </div>
+
+  <div id="quiz"></div>
+
+  <div id="submitWrap" style="margin-top:8px">
+    <button class="btn" id="submit" disabled>سلّم الواجب</button>
+    <p class="muted center" style="margin:8px 0 0">لازم تجاوب على كل الأسئلة الأول.</p>
+  </div>
+
+  <div id="result" class="hidden"></div>
+  <p class="footer">نسخة تجريبية — التصحيح فوري ومحلي.</p>
+</main>
+
+<script src="app.js"></script>
+<script>
+(function(){
+  var state = P.load();
+  var me = P.me(state);
+  if (!me) { location.replace('login.html'); return; }
+
+  var params = new URLSearchParams(location.search);
+  var a = P.assignmentById(state, params.get('id')) || state.assignments[0];
+  if (!a) { document.querySelector('main').innerHTML = '<div class="card center">مفيش واجب مفتوح.</div>'; return; }
+
+  document.getElementById('title').textContent = a.title;
+  var st = P.statusOf(state, me.id, a);
+  var lb = P.statusLabel(st);
+  document.getElementById('meta').innerHTML =
+    '<span class="chip ' + lb.cls + '">' + lb.text + '</span> ' + a.subject + ' · ' +
+    (st === 'late' ? 'كان آخر ميعاد ' : 'آخر ميعاد ') + P.fmtDateTime(a.due);
+
+  var answers = new Array(a.questions.length).fill(null);
+  var locked = new Array(a.questions.length).fill(false);
+  var quiz = document.getElementById('quiz');
+
+  function updateProgress(){
+    var n = locked.filter(Boolean).length;
+    document.getElementById('progressText').textContent = n + ' من ' + a.questions.length;
+    document.getElementById('progressBar').style.width = (n / a.questions.length * 100) + '%';
+    document.getElementById('submit').disabled = n < a.questions.length;
+  }
+
+  a.questions.forEach(function(q, qi){
+    var node = P.el('<div class="q"><div class="num">سؤال ' + (qi + 1) + ' من ' + a.questions.length + '</div>' +
+      '<div class="stem">' + q.q + '</div><div class="opts"></div><div class="fb hidden"></div></div>');
+    var opts = node.querySelector('.opts');
+    var letters = ['أ', 'ب', 'ج', 'د'];
+    q.choices.forEach(function(c, ci){
+      var o = P.el('<div class="opt" data-ci="' + ci + '"><span class="k">' + letters[ci] + '</span><span>' + c + '</span></div>');
+      o.addEventListener('click', function(){
+        if (locked[qi]) return;
+        locked[qi] = true;
+        answers[qi] = ci;
+        var fb = node.querySelector('.fb');
+        var correct = q.correct;
+        node.querySelectorAll('.opt').forEach(function(x, xi){
+          x.classList.add('locked');
+          if (xi === correct) x.classList.add('right');
+          else if (xi === ci) x.classList.add('wrong');
+          else x.classList.remove('sel');
+        });
+        var good = ci === correct;
+        fb.className = 'fb ' + (good ? 'ok' : 'bad');
+        fb.textContent = (good ? 'صح ✅ ' : 'غلط ❌ الصح: ' + q.choices[correct] + '. ') + (q.why || '');
+        updateProgress();
+      });
+      opts.appendChild(o);
+    });
+    quiz.appendChild(node);
+  });
+
+  updateProgress();
+
+  function showResult(r){
+    document.getElementById('progressWrap').classList.add('hidden');
+    document.getElementById('quiz').classList.add('hidden');
+    document.getElementById('submitWrap').classList.add('hidden');
+    var p = P.pct(r);
+    var wrong = [];
+    r.answers.forEach(function(ans, i){
+      if (ans !== a.questions[i].correct) wrong.push({ i: i, q: a.questions[i], ans: ans });
+    });
+    var html = '<div class="card center">' +
+      '<div class="big-score">' + r.score + ' / ' + r.total + '</div>' +
+      '<h2 style="margin:6px 0 2px">' + p + '% — ' + P.gradeWord(p) + '</h2>' +
+      '<p class="muted">خلصت الواجب في ' + P.fmtDateTime(r.at) + '</p>' +
+      '<div style="height:10px"></div>' +
+      '<a class="btn ghost" href="student.html">رجوع للوحة</a>' +
+      '</div>';
+    if (wrong.length) {
+      html += '<h2 style="margin-top:18px">مراجعة الأخطاء</h2>';
+      wrong.forEach(function(w){
+        html += '<div class="card"><div class="num" style="font-size:12px;color:#a53030;font-weight:800;margin-bottom:4px">سؤال ' + (w.i + 1) + '</div>' +
+          '<div class="stem" style="font-weight:700;margin-bottom:8px">' + w.q.q + '</div>' +
+          '<div class="fb bad">إجابتك: ' + (w.ans === null ? 'لم تجب' : w.q.choices[w.ans]) + ' · الصح: ' + w.q.choices[w.q.correct] + '</div>' +
+          (w.q.why ? '<div class="fb">' + w.q.why + '</div>' : '') + '</div>';
+      });
+    } else {
+      html += '<div class="card center"><b>كل الإجابات صح 👏</b><div class="muted">مفيش أخطاء تراجعها.</div></div>';
+    }
+    html += '<div style="height:12px"></div><button class="btn soft" id="again">حل تاني</button>';
+    var box = document.getElementById('result');
+    box.innerHTML = html;
+    box.classList.remove('hidden');
+    document.getElementById('again').addEventListener('click', function(){ location.reload(); });
+  }
+
+  var prev = P.resultFor(state, me.id, a.id);
+  if (prev) {
+    showResult(prev);
+  } else {
+    document.getElementById('submit').addEventListener('click', function(){
+      var score = 0;
+      answers.forEach(function(ans, i){ if (ans === a.questions[i].correct) score++; });
+      var r = { score: score, total: a.questions.length, answers: answers, at: new Date().toISOString() };
+      state.results[me.id + ':' + a.id] = r;
+      P.save(state);
+      window.scrollTo(0, 0);
+      showResult(r);
+    });
+  }
+})();
+</script>
+</body>
+</html>

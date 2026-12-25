@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الدخول — المنصة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar"><div class="inner">
+  <a class="brand" href="index.html"><span class="brand-mark">م</span><span>المنصة</span></a>
+  <span class="spacer"></span>
+  <a class="top-link" href="index.html">الرئيسية</a>
+</div></header>
+
+<main class="wrap">
+  <div style="height:16px"></div>
+  <h1 style="font-size:24px;margin:0 0 6px">أهلاً بيك 👋</h1>
+  <p class="muted" style="margin-bottom:16px">ادخل بحسابك أو اعمل حساب جديد.</p>
+
+  <div class="tabs">
+    <div class="tab on" data-tab="login">دخول</div>
+    <div class="tab" data-tab="signup">حساب جديد</div>
+  </div>
+
+  <div class="card">
+    <form id="loginForm">
+      <div class="field"><label for="lname">الاسم</label><input class="input" id="lname" placeholder="اكتب اسمك" autocomplete="off"></div>
+      <div class="field"><label for="lpass">الباسورد</label><input class="input" id="lpass" type="password" placeholder="أي باسورد"></div>
+      <button class="btn" type="submit">دخول</button>
+      <p class="muted center" style="margin:12px 0 0">النسخة تجريبية: أي اسم وأي باسورد بيفتحوا.</p>
+    </form>
+
+    <form id="signupForm" class="hidden">
+      <div class="field"><label for="sname">الاسم</label><input class="input" id="sname" placeholder="اسم الطالب" autocomplete="off"></div>
+      <div class="field"><label for="sphone">رقم الموبايل</label><input class="input" id="sphone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx"></div>
+      <div class="field"><label for="strack">الشعبة</label>
+        <select id="strack"><option>علمي</option><option>أدبي</option></select>
+      </div>
+      <div class="field"><label for="spass">الباسورد</label><input class="input" id="spass" type="password" placeholder="اختار باسورد"></div>
+      <button class="btn" type="submit">اعمل حساب وادخل</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="row between">
+      <div><b style="font-size:14px">حساب أدمن</b><div class="muted">لوحة إضافة الواجبات ومتابعة الطلبة</div></div>
+      <a class="btn ghost sm" href="admin.html">لوحة الأدمن</a>
+    </div>
+  </div>
+  <p class="footer">نسخة تجريبية — البيانات محفوظة على جهازك فقط.</p>
+</main>
+
+<script src="app.js"></script>
+<script>
+(function(){
+  var state = P.load();
+  var me = P.me(state);
+  if (me) location.replace('student.html');
+
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click', function(){
+      document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});
+      t.classList.add('on');
+      var isLogin = t.dataset.tab === 'login';
+      document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+      document.getElementById('signupForm').classList.toggle('hidden', isLogin);
+    });
+  });
+
+  document.getElementById('loginForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var name = document.getElementById('lname').value;
+    P.login(state, name || 'طالب تجريبي');
+    location.href = 'student.html';
+  });
+  document.getElementById('signupForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var name = document.getElementById('sname').value || 'طالب جديد';
+    var st = P.login(state, name);
+    st.phone = document.getElementById('sphone').value;
+    st.track = document.getElementById('strack').value;
+    P.save(state);
+    location.href = 'student.html';
+  });
+})();
+</script>
+</body>
+</html>
